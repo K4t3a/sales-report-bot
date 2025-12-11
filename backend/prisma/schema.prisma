@@ -1,0 +1,109 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum UserRole {
+  ADMIN
+  VIEWER
+}
+
+enum ReportPeriodType {
+  DAY
+  WEEK
+  MONTH
+}
+
+enum ScheduleFrequency {
+  DAILY
+  WEEKLY
+}
+
+enum DeliveryStatus {
+  SUCCESS
+  ERROR
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String?
+  role         UserRole @default(VIEWER)
+  telegramId   String?  @unique
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  scheduleLinks ScheduleRecipient[]
+  logs          DeliveryLog[]
+}
+
+model SaleDemo {
+  id       Int      @id @default(autoincrement())
+  customer String
+  product  String
+  quantity Int
+  price    Float
+  saleDate DateTime
+}
+
+model Report {
+  id          Int              @id @default(autoincrement())
+  name        String
+  description String?
+  periodType  ReportPeriodType
+  sqlTemplate String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  schedules Schedule[]
+  logs      DeliveryLog[]
+}
+
+model Schedule {
+  id        Int               @id @default(autoincrement())
+  reportId  Int
+  frequency ScheduleFrequency
+  hour      Int
+  minute    Int
+  weekday   Int?    
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  report     Report              @relation(fields: [reportId], references: [id])
+  recipients ScheduleRecipient[]
+  logs       DeliveryLog[]
+}
+
+model ScheduleRecipient {
+  id         Int      @id @default(autoincrement())
+  scheduleId Int
+  userId     Int
+
+  schedule   Schedule @relation(fields: [scheduleId], references: [id])
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@unique([scheduleId, userId])
+}
+
+model DeliveryLog {
+  id         Int            @id @default(autoincrement())
+  sentAt     DateTime       @default(now())
+  status     DeliveryStatus
+  error      String?
+
+  reportId   Int?
+  userId     Int?
+  scheduleId Int?
+
+  report   Report?   @relation(fields: [reportId], references: [id])
+  user     User?     @relation(fields: [userId], references: [id])
+  schedule Schedule? @relation(fields: [scheduleId], references: [id])
+}
